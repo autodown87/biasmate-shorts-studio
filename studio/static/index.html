@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0917" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>BIASMATE Shorts Studio</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span class="brand-name"><span class="y">BIASMATE</span> SHORTS STUDIO</span>
+      <span class="brand-sub">로컬 무료 + Gemini AI 조절형 통합 제작 플랫폼</span>
+    </div>
+    <div id="status-pills" class="status-pills"></div>
+  </header>
+
+  <section id="analytics-bar" class="analytics-bar">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">총 누적 조회·노출</div>
+        <div id="stat-total-views" class="kpi-val">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">오늘 조회 (00:00~23:59)</div>
+        <div id="stat-today-views" class="kpi-val kpi-today">+0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">총 좋아요 · 반응</div>
+        <div id="stat-total-likes" class="kpi-val">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">발행된 영상</div>
+        <div id="stat-published-cnt" class="kpi-val">0</div>
+      </div>
+    </div>
+    <div id="stat-channel-pills" class="channel-pills"></div>
+    <div class="analytics-actions">
+      <span id="stat-updated-at" class="stat-updated">조회수 동기화 전</span>
+      <button id="btn-refresh-analytics" class="btn btn-primary btn-xs" type="button">↻ 6채널 조회수 새로고침</button>
+    </div>
+  </section>
+
+  <details id="daily-history-panel" class="history-panel" open>
+    <summary>📅 날짜별 조회수 기록 (00:00 ~ 23:59 · 30분 및 자정 자동 기록)</summary>
+    <div class="history-body">
+      <div id="daily-bars" class="daily-bars"></div>
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>날짜 (00:00~23:59)</th>
+              <th>일일 조회수</th>
+              <th>누적 조회수</th>
+              <th>일일 좋아요</th>
+              <th>YouTube</th>
+              <th>TikTok</th>
+              <th>Threads</th>
+              <th>X</th>
+              <th>Instagram</th>
+              <th>Facebook</th>
+              <th>마지막 기록</th>
+            </tr>
+          </thead>
+          <tbody id="daily-history-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
+  <main class="workspace">
+    <!-- Left Column: Plan & Render -->
+    <section class="panel left-panel">
+      <div class="panel-title">1단계 · 주제 선택 &amp; AI 기획</div>
+
+      <div class="field-group">
+        <label>영상 언어 선택 (음성 · 자막 · 제목/캡션)</label>
+        <div class="lang-tabs">
+          <button class="lang-tab active" data-lang="ko" type="button">
+            🇰🇷 한국어 <span class="tag-lang">국내 채널용</span>
+          </button>
+          <button class="lang-tab" data-lang="en" type="button">
+            🇺🇸 English <span class="tag-lang">글로벌 팬용</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="topic-input">영상 주제 / K-POP 키워드</label>
+        <div class="row">
+          <input id="topic-input" type="text" placeholder="예: 이번 주 K-POP 1위 직캠 모음 / 에스파 컴백 무대 반응" value="요즘 K-POP 덕질할 때 다들 바이어스메이트 쓰는 이유" />
+          <button id="btn-suggest" class="btn btn-secondary" type="button">🔥 오늘의 K-POP 이슈 추천</button>
+        </div>
+        <div id="topic-chips" class="chips"></div>
+      </div>
+
+      <div class="field-group">
+        <label>제작 방식 선택</label>
+        <div class="mode-tabs">
+          <button class="mode-tab active" data-mode="local" type="button">
+            ⚡ 로컬 무료 모드 <span class="tag-free">영상 API 0원</span>
+          </button>
+          <button class="mode-tab" data-mode="comfy_animate" type="button">
+            🎬 ComfyUI Wan2.2 모션 AI <span class="tag-free">로컬 0원 · RTX 3090</span>
+          </button>
+          <button class="mode-tab" data-mode="gemini_omni" type="button">
+            ✨ Gemini AI 조절 모드 <span class="tag-paid">1,000~2,200원</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="speech-rate">말하기 속도 (숏폼 템포)</label>
+        <select id="speech-rate">
+          <option value="+0%">1.0x 보통 (기본 속도 · 대사 간격 0.2초)</option>
+          <option value="+20%" selected>1.2x 숏폼 추천 (+20% · 빠른 호흡)</option>
+          <option value="+30%">1.3x 빠르게 (+30% · 텐션 업)</option>
+          <option value="+40%">1.4x 초고속 (+40% · 정보 압축형)</option>
+        </select>
+      </div>
+
+      <!-- Local Mode Options -->
+      <div id="local-options" class="sub-box">
+        <div class="two-col">
+          <div class="field-group">
+            <label for="top-source">상단 65% 화면 구성</label>
+            <select id="top-source">
+              <option value="news_card">K-POP 뉴스·랭킹 모션 카드 (저작권 안전)</option>
+              <option value="fancam">직캠/영상 업로드 또는 선택</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="lipsync-engine">하단 35% 캐릭터 엔진</label>
+            <select id="lipsync-engine">
+              <option value="motion">Omni 모션 루프 (빠름 · 자연스러움)</option>
+              <option value="sadtalker">RTX 3090 AI 립싱크 (SadTalker)</option>
+              <option value="animate">기본 바운스 애니메이션</option>
+            </select>
+          </div>
+        </div>
+        <div id="fancam-box" class="fancam-box hidden">
+          <div class="row">
+            <select id="fancam-select"></select>
+            <label class="btn btn-secondary upload-label">
+              📁 직캠 업로드
+              <input id="fancam-upload" type="file" accept=".mp4,.mov,.mkv,.webm" hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ComfyUI Wan2.2 Motion Transfer Options -->
+      <div id="comfy-options" class="sub-box hidden">
+        <div class="three-col">
+          <div class="field-group">
+            <label for="comfy-character">캐릭터 이미지 (characters/)</label>
+            <select id="comfy-character">
+              <option value="idol_female_smile.png">idol_female_smile.png</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="comfy-driving">모션 참조 영상 (DWPose 추출)</label>
+            <select id="comfy-driving">
+              <option value="characters/motions/fan_female_talk.mp4">[모션] fan_female_talk.mp4</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="comfy-length">모션 생성 길이 (프레임)</label>
+            <select id="comfy-length">
+              <option value="49">49프레임 (~3초 · 빠름)</option>
+              <option value="77" selected>77프레임 (~4.8초 · 추천)</option>
+              <option value="81">81프레임 (~5초)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="comfy-prompt">무대/배경 스타일 프롬프트 (비워두면 K-POP 네온 스테이지 기본값 적용)</label>
+          <input id="comfy-prompt" type="text" placeholder="예: Vibrant K-POP concert stage backdrop with purple neon spotlights, cinematic lighting" />
+        </div>
+      </div>
+
+      <!-- Gemini Omni Mode Options -->
+      <div id="omni-options" class="sub-box hidden">
+        <label>예산 · 화질 프리셋 선택 (로컬 1080p 업스케일 + 고대비 자막 자동 포함)</label>
+        <div id="preset-cards" class="preset-grid"></div>
+      </div>
+
+      <div class="action-row">
+        <button id="btn-plan" class="btn btn-accent" type="button">✨ AI 대본 · 캡션 자동 생성</button>
+        <button id="btn-render" class="btn btn-primary" type="button">🎬 영상 제작 시작</button>
+      </div>
+
+      <!-- Editable Script / Prompt Details -->
+      <details class="editor-details" open>
+        <summary>대본 · 뉴스 카드 · 프롬프트 세부 편집</summary>
+        <div class="editor-body">
+          <div class="three-col">
+            <div class="field-group">
+              <label for="hook-top">상단 훅(노랑)</label>
+              <input id="hook-top" type="text" value="아직도 몰랐어?!" />
+            </div>
+            <div class="field-group">
+              <label for="hook-sub">상단 부제(흰색)</label>
+              <input id="hook-sub" type="text" value="K-POP 팬들 요즘 다 여기서 본대" />
+            </div>
+            <div class="field-group">
+              <label for="cta-sub">엔딩 BIASMATE 부제</label>
+              <input id="cta-sub" type="text" value="최애 소식 · 레전드 직캠 한곳에" />
+            </div>
+          </div>
+
+          <div id="local-editor-fields">
+            <div id="news-card-fields">
+              <div class="two-col">
+                <div class="field-group">
+                  <label for="card-badge">뉴스 카드 배지</label>
+                  <input id="card-badge" type="text" value="K-POP HOT ISSUE" />
+                </div>
+                <div class="field-group">
+                  <label for="card-headline">뉴스 카드 헤드라인</label>
+                  <input id="card-headline" type="text" value="최애 직캠·소식 한곳에 모아보기" />
+                </div>
+              </div>
+              <div class="field-group">
+                <label>뉴스 카드 핵심 포인트 (최대 3줄)</label>
+                <div class="points-col">
+                  <input id="card-p1" type="text" value="1. 최애별 레전드 직캠 실시간 모음" />
+                  <input id="card-p2" type="text" value="2. 컴백 일정·팬덤 반응 한눈에 정리" />
+                  <input id="card-p3" type="text" value="3. BIASMATE.COM에서 무료로 바로 이용" />
+                </div>
+              </div>
+            </div>
+            <div class="field-group">
+              <div class="row-between">
+                <label>캐릭터 대화 대본 (TTS 음성 + 자막)</label>
+                <button id="btn-add-line" class="btn btn-xs" type="button">+ 대사 추가</button>
+              </div>
+              <div id="dialogue-list" class="dialogue-list"></div>
+            </div>
+          </div>
+
+          <div id="omni-editor-fields" class="hidden">
+            <div class="field-group">
+              <label for="omni-prompt">Gemini Omni 영상 생성 프롬프트 (글자 생성 금지 포함)</label>
+              <textarea id="omni-prompt" rows="6"></textarea>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Live Render Progress -->
+      <div id="render-progress-box" class="progress-box hidden">
+        <div class="row-between">
+          <span id="render-stage-label">대기 중...</span>
+          <span id="render-pct">0%</span>
+        </div>
+        <div class="progress-track"><div id="render-bar" class="progress-fill"></div></div>
+        <pre id="render-logs" class="log-view"></pre>
+      </div>
+    </section>
+
+    <!-- Right Column: Preview & 3-Channel Publish -->
+    <section class="panel right-panel">
+      <div class="panel-title">2단계 · 미리보기 &amp; 6채널 원클릭 발행</div>
+      <div id="selected-header" class="selected-meta">영상을 선택하거나 새로 제작해 주세요.</div>
+
+      <div class="preview-split">
+        <div class="phone-frame">
+          <video id="preview-video" controls playsinline preload="metadata"></video>
+        </div>
+
+        <div class="publish-form">
+          <div class="field-group">
+            <label for="meta-title">YouTube Shorts 제목</label>
+            <input id="meta-title" type="text" />
+          </div>
+          <div class="field-group">
+            <label for="meta-yt">YouTube 설명</label>
+            <textarea id="meta-yt" rows="3"></textarea>
+          </div>
+          <div class="field-group">
+            <label for="meta-ig">Instagram Reels 캡션</label>
+            <textarea id="meta-ig" rows="3"></textarea>
+          </div>
+          <div class="field-group">
+            <label for="meta-fb">Facebook 게시글</label>
+            <textarea id="meta-fb" rows="2"></textarea>
+          </div>
+          <div class="field-group">
+            <label for="meta-threads">Threads 게시글</label>
+            <textarea id="meta-threads" rows="2"></textarea>
+          </div>
+          <div class="field-group">
+            <label for="meta-tiktok">TikTok 캡션</label>
+            <textarea id="meta-tiktok" rows="2"></textarea>
+          </div>
+          <div class="field-group">
+            <label for="meta-x">X (트위터) 게시글 · 280자 이내</label>
+            <textarea id="meta-x" rows="2" maxlength="280"></textarea>
+          </div>
+          <div class="field-group">
+            <label for="meta-pin">추천 고정 댓글</label>
+            <input id="meta-pin" type="text" />
+          </div>
+
+          <div class="publish-actions">
+            <button id="btn-publish" class="btn btn-publish" type="button">🚀 6채널 동시 발행 (YT · IG · FB · Threads · TikTok · X)</button>
+            <div id="publish-result" class="publish-result"></div>
+          </div>
+
+          <div id="job-analytics-box" class="job-analytics-box">
+            <div class="row-between">
+              <strong class="ja-title">📊 채널별 조회수 &amp; 라이브 링크 <span id="job-total-views" class="ja-total"></span></strong>
+              <button id="btn-refresh-job-stats" class="btn btn-xs" type="button">↻ 이 영상 갱신</button>
+            </div>
+            <div id="channel-stats-grid" class="channel-stats-grid"></div>
+            <details id="channel-links-panel" class="editor-details">
+              <summary>🔗 YouTube · Instagram · Facebook 링크 / 조회수 입력</summary>
+              <div class="editor-body">
+                <div class="field-group">
+                  <label for="ch-yt-url">YouTube Shorts 링크 또는 영상 ID (자동 조회)</label>
+                  <input id="ch-yt-url" type="text" placeholder="예: https://www.youtube.com/shorts/JfsLzKCOpvE" />
+                </div>
+                <div class="field-group">
+                  <label for="ch-tt-views">TikTok 조회수 (직접 보정 · 자동 조회가 막힐 때)</label>
+                  <input id="ch-tt-views" type="number" min="0" placeholder="예: 9070" />
+                </div>
+                <div class="two-col">
+                  <div class="field-group">
+                    <label for="ch-ig-url">Instagram 릴스 링크</label>
+                    <input id="ch-ig-url" type="text" placeholder="https://www.instagram.com/..." />
+                  </div>
+                  <div class="field-group">
+                    <label for="ch-ig-views">Instagram 조회수 (직접 입력)</label>
+                    <input id="ch-ig-views" type="number" min="0" placeholder="예: 320" />
+                  </div>
+                </div>
+                <div class="two-col">
+                  <div class="field-group">
+                    <label for="ch-fb-url">Facebook 영상 링크</label>
+                    <input id="ch-fb-url" type="text" placeholder="https://www.facebook.com/..." />
+                  </div>
+                  <div class="field-group">
+                    <label for="ch-fb-views">Facebook 조회수 (직접 입력)</label>
+                    <input id="ch-fb-views" type="number" min="0" placeholder="예: 120" />
+                  </div>
+                </div>
+                <button id="btn-save-channels" class="btn btn-secondary btn-xs" type="button">💾 링크/수치 저장 &amp; 조회</button>
+              </div>
+            </details>
+          </div>
+
+          <details id="reoverlay-panel" class="editor-details hidden">
+            <summary>🎨 Omni 자막 · 상단 배너 무료 재합성 (0원)</summary>
+            <div class="editor-body">
+              <div class="field-group">
+                <label for="re-hook-top">상단 훅(노랑)</label>
+                <input id="re-hook-top" type="text" />
+              </div>
+              <div class="field-group">
+                <label for="re-hook-sub">상단 부제</label>
+                <input id="re-hook-sub" type="text" />
+              </div>
+              <div class="field-group">
+                <label for="re-cta-sub">엔딩 CTA 부제</label>
+                <input id="re-cta-sub" type="text" />
+              </div>
+              <div id="re-segments" class="re-segments"></div>
+              <button id="btn-reoverlay" class="btn btn-secondary" type="button">✨ 수정 내용으로 0원 재합성</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section class="library-section">
+    <div class="row-between">
+      <h2>제작된 숏폼 라이브러리</h2>
+      <button id="btn-refresh-jobs" class="btn btn-secondary btn-xs" type="button">↻ 새로고침</button>
+    </div>
+    <div id="library-grid" class="library-grid"></div>
+  </section>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

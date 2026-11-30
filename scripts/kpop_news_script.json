@@ -1,0 +1,38 @@
+{
+  "title": "BIASMATE K-POP 뉴스 & 아티스트 소개",
+  "fancam": "",
+  "fancam_fit": "contain",
+  "brand_text": "BIASMATE.COM",
+  "left_character": "fan_male",
+  "right_character": "fan_female",
+  "lines": [
+    {
+      "speaker": "fan_male",
+      "expression": "surprised",
+      "voice": "ko-KR-InJoonNeural",
+      "text": "속보! 이번 주 K-POP 팬덤이 가장 열광한 무대, 혹시 놓치셨나요?",
+      "pause_after": 0.2
+    },
+    {
+      "speaker": "fan_female",
+      "expression": "smile",
+      "voice": "ko-KR-SunHiNeural",
+      "text": "바이어스메이트에서는 아티스트 프로필부터 레전드 직캠까지 한눈에 볼 수 있어요!",
+      "pause_after": 0.2
+    },
+    {
+      "speaker": "fan_male",
+      "expression": "smile",
+      "voice": "ko-KR-InJoonNeural",
+      "text": "최애 컴백 뉴스와 실시간 팬덤 반응까지 매일 가장 빠르게 정리해 드립니다.",
+      "pause_after": 0.2
+    },
+    {
+      "speaker": "fan_female",
+      "expression": "surprised",
+      "voice": "ko-KR-SunHiNeural",
+      "text": "지금 바로 BIASMATE.COM에서 나만의 최애를 만나보세요!",
+      "pause_after": 0.3
+    }
+  ]
+}

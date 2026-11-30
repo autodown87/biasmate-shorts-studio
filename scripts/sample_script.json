@@ -1,0 +1,52 @@
+{
+  "title": "BIASMATE 직캠 덕질 업그레이드",
+  "fancam": "",
+  "fancam_fit": "contain",
+  "brand_text": "BIASMATE.COM",
+  "left_character": "fan_male",
+  "right_character": "fan_female",
+  "lines": [
+    {
+      "speaker": "fan_male",
+      "expression": "surprised",
+      "voice": "ko-KR-InJoonNeural",
+      "text": "잠깐만! 이 직캠 표정 연기 미친 거 아니야?",
+      "pause_after": 0.2
+    },
+    {
+      "speaker": "fan_female",
+      "expression": "smile",
+      "voice": "ko-KR-SunHiNeural",
+      "text": "맞아! 근데 최애 직캠 찾을 때마다 여기저기 헤매기 너무 귀찮잖아.",
+      "pause_after": 0.2
+    },
+    {
+      "speaker": "fan_male",
+      "expression": "smile",
+      "voice": "ko-KR-InJoonNeural",
+      "text": "그럴 땐 바이어스메이트 써봐! 최애별 직캠이랑 팬덤 소식을 한곳에 모아줘.",
+      "pause_after": 0.2
+    },
+    {
+      "speaker": "fan_female",
+      "expression": "surprised",
+      "voice": "ko-KR-SunHiNeural",
+      "text": "오 진짜? 나랑 같은 최애 파는 팬들이랑 바로 소통도 되겠네!",
+      "pause_after": 0.2
+    },
+    {
+      "speaker": "fan_male",
+      "expression": "smile",
+      "voice": "ko-KR-InJoonNeural",
+      "text": "응원 기록부터 레전드 짤 공유까지 바이어스메이트 하나면 끝이야!",
+      "pause_after": 0.2
+    },
+    {
+      "speaker": "fan_female",
+      "expression": "smile",
+      "voice": "ko-KR-SunHiNeural",
+      "text": "오늘부터 덕질 메이트는 BIASMATE.COM! 지금 바로 만나보자!",
+      "pause_after": 0.35
+    }
+  ]
+}
