@@ -9,12 +9,27 @@ from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from studio.ai_planner import OMNI_PRESETS, generate_production_plan, suggest_kpop_topics
+from studio.ai_planner import (
+    OMNI_PRESETS,
+    generate_production_plan,
+    generate_x_alert_post,
+    suggest_kpop_topics,
+)
+from studio.auto_queue import (
+    approve_queue_item,
+    get_approval_state,
+    list_pending_queue_items,
+    reject_queue_item,
+)
+from studio.fancam_finder import discover_fancam_candidates, download_fancam_clip
 from studio.job_manager import JobManager
+from studio.promo_loader import load_promo_ideas
+from studio.tiktok_api import build_authorize_url, exchange_code_for_token, get_tiktok_api_status, upload_video_to_tiktok
+from studio.yt_research import extract_youtube_research
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -54,6 +69,24 @@ class PlanReq(BaseModel):
     style_note: str = ""
     lang: str = "ko"
     speech_rate: str = "+20%"
+    reference_url: str = ""
+
+
+class YouTubeResearchReq(BaseModel):
+    url_or_query: str
+    max_sub_chars: int = 2500
+
+
+class FancamDiscoverReq(BaseModel):
+    artist: str = ""
+    kind: str = "all"
+    limit: int = 6
+
+
+class FancamImportReq(BaseModel):
+    url: str
+    artist: str = ""
+    title: str = ""
 
 
 class ReoverlayReq(BaseModel):
@@ -83,6 +116,29 @@ class ChannelsUpdateReq(BaseModel):
     facebook_views: int | None = None
 
 
+class ApproveQueueReq(BaseModel):
+    publish_now: bool = True
+
+
+class TikTokExchangeReq(BaseModel):
+    code_or_url: str
+
+
+class TikTokUploadReq(BaseModel):
+    video_path: str
+    caption: str = ""
+    mode: str = ""
+
+
+class XAlertReq(BaseModel):
+    alert_type: str = "broadcast_1h"
+    artist: str
+    event_title: str
+    event_time: str = ""
+    lang: str = "ko"
+    use_ai: bool = True
+
+
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
@@ -94,6 +150,37 @@ def api_status() -> dict[str, Any]:
         **manager.get_system_status(),
         "presets": list(OMNI_PRESETS.values()),
     }
+
+
+@app.get("/api/promo-ideas")
+def api_promo_ideas(date: str | None = None, limit: int = 10) -> dict[str, Any]:
+    return load_promo_ideas(date=date, limit=max(1, min(30, limit)))
+
+
+@app.get("/api/queue/pending")
+def api_queue_pending() -> dict[str, Any]:
+    return {
+        "approval": get_approval_state(),
+        "items": list_pending_queue_items(),
+    }
+
+
+@app.post("/api/queue/{slot_stem}/approve")
+def api_queue_approve(slot_stem: str, req: ApproveQueueReq) -> dict[str, Any]:
+    try:
+        out = approve_queue_item(slot_stem, publish_now=req.publish_now)
+        manager.sync_published_queue()
+        return out
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/queue/{slot_stem}/reject")
+def api_queue_reject(slot_stem: str) -> dict[str, Any]:
+    try:
+        return reject_queue_item(slot_stem)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.post("/api/topics/suggest")
@@ -119,10 +206,50 @@ def api_plan(req: PlanReq) -> dict[str, Any]:
             style_note=req.style_note,
             lang=req.lang,
             speech_rate=req.speech_rate,
+            reference_url=req.reference_url,
         )
         return {"plan": plan}
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/api/research/youtube")
+def api_research_youtube(req: YouTubeResearchReq) -> dict[str, Any]:
+    if not req.url_or_query.strip():
+        raise HTTPException(status_code=400, detail="YouTube URL 또는 검색어를 입력해 주세요.")
+    try:
+        max_chars = max(300, min(6000, int(req.max_sub_chars or 2500)))
+        return extract_youtube_research(req.url_or_query.strip(), max_sub_chars=max_chars)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/fancams/discover")
+def api_discover_fancams(req: FancamDiscoverReq) -> dict[str, Any]:
+    try:
+        return discover_fancam_candidates(
+            artist=req.artist,
+            kind=req.kind,
+            limit=max(1, min(12, int(req.limit or 6))),
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/api/fancams/import")
+def api_import_fancam(req: FancamImportReq) -> dict[str, Any]:
+    if not req.url.strip():
+        raise HTTPException(status_code=400, detail="가져올 YouTube URL이 필요합니다.")
+    try:
+        dl = download_fancam_clip(req.url.strip(), artist=req.artist)
+        research: dict[str, Any] = {}
+        try:
+            research = extract_youtube_research(req.url.strip(), max_sub_chars=2000)
+        except Exception:  # noqa: BLE001
+            research = {}
+        return {**dl, "title": req.title or research.get("title") or "", "research": research}
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.post("/api/fancams/upload")
@@ -207,3 +334,68 @@ def api_update_job_channels(job_id: str, req: ChannelsUpdateReq) -> dict[str, An
         return manager.update_job_channels(job_id, req.model_dump())
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/tiktok/status")
+def api_tiktok_status() -> dict[str, Any]:
+    return get_tiktok_api_status()
+
+
+@app.get("/api/tiktok/auth-url")
+def api_tiktok_auth_url() -> dict[str, Any]:
+    try:
+        st = get_tiktok_api_status()
+        return {"url": build_authorize_url(), "redirect_uri": st.get("redirect_uri", "")}
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/tiktok/callback")
+def api_tiktok_callback(code: str = "", error: str = "", error_description: str = ""):
+    if error:
+        msg = error_description or error
+        return HTMLResponse(f"<h3>TikTok OAuth Error</h3><p>{msg}</p>", status_code=400)
+    if not code:
+        return HTMLResponse("<h3>TikTok OAuth</h3><p>Missing authorization code.</p>", status_code=400)
+    try:
+        exchange_code_for_token(code)
+        return RedirectResponse(url="/?tiktok=connected", status_code=302)
+    except Exception as exc:  # noqa: BLE001
+        return HTMLResponse(f"<h3>TikTok Token Error</h3><p>{exc}</p>", status_code=400)
+
+
+@app.post("/api/tiktok/exchange")
+def api_tiktok_exchange(req: TikTokExchangeReq) -> dict[str, Any]:
+    try:
+        return exchange_code_for_token(req.code_or_url)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/tiktok/upload")
+def api_tiktok_upload(req: TikTokUploadReq) -> dict[str, Any]:
+    vp = Path(req.video_path)
+    if not vp.is_absolute():
+        vp = PROJECT_ROOT / vp
+    try:
+        return upload_video_to_tiktok(vp, caption=req.caption, mode=req.mode)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/x/alert")
+def api_x_alert(req: XAlertReq) -> dict[str, Any]:
+    try:
+        post = generate_x_alert_post(
+            alert_type=req.alert_type,
+            artist=req.artist,
+            event_title=req.event_title,
+            event_time=req.event_time,
+            lang=req.lang,
+            use_ai=req.use_ai,
+        )
+        return {"post": post}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=str(exc)) from exc

@@ -1,0 +1,101 @@
+{
+  "version": "2026-12-01",
+  "active_channels": ["tiktok", "youtube", "instagram", "twitter"],
+  "paused_channels": ["facebook"],
+  "publish_facebook": false,
+  "mirror_channels": {
+    "threads": "twitter"
+  },
+  "utm_tracking": {
+    "enabled": true
+  },
+  "schedule": {
+    "video_slots": ["1900"],
+    "text_slots": ["0900", "1900"],
+    "disabled_slots": ["1200"],
+    "video_channels": ["tiktok", "youtube", "instagram"],
+    "text_channels": ["twitter", "threads"]
+  },
+  "platform_rules": {
+    "tiktok": {
+      "priority": 1,
+      "type": "video",
+      "requires_first_second_hook": true,
+      "caption_style": "short_caption_rich_hashtags",
+      "best_fancam_priority": true
+    },
+    "youtube": {
+      "priority": 2,
+      "type": "video",
+      "reuse_tiktok_video": true,
+      "seo_search_keywords_in_title": true,
+      "link_in_description": true
+    },
+    "instagram": {
+      "priority": 3,
+      "type": "video",
+      "reuse_tiktok_video": true,
+      "separate_cover_thumbnail": true,
+      "required_caption_phrase_ko": "저장해두고 봐",
+      "required_caption_phrase_en": "Save this for later"
+    },
+    "twitter": {
+      "priority": 4,
+      "type": "text_only",
+      "posts_per_day": 2,
+      "slots": ["0900", "1900"],
+      "no_link_in_body": true,
+      "link_in_first_reply": true,
+      "alert_types": ["broadcast_1h", "birthday_00", "comeback_dday", "ticket_open"]
+    },
+    "threads": {
+      "priority": 5,
+      "type": "text_only",
+      "copy_from": "x_text",
+      "zero_extra_effort": true
+    },
+    "facebook": {
+      "status": "paused",
+      "delete": false
+    }
+  },
+  "artist_rotation": {
+    "enabled": true,
+    "mode": "popular_first_diverse",
+    "cooldown_recent_posts": 3,
+    "priority_tiers": {
+      "tier1": [
+        "BTS",
+        "BLACKPINK",
+        "aespa",
+        "IVE",
+        "Stray Kids",
+        "NewJeans",
+        "SEVENTEEN",
+        "LE SSERAFIM",
+        "TWICE",
+        "ILLIT",
+        "ENHYPEN",
+        "TXT",
+        "(G)I-DLE",
+        "BOYNEXTDOOR",
+        "NCT 127",
+        "ITZY",
+        "Hearts2Hearts",
+        "TWS"
+      ],
+      "tier2": [
+        "Red Velvet",
+        "RIIZE",
+        "ZEROBASEONE",
+        "BABYMONSTER",
+        "KISS OF LIFE",
+        "ATEEZ",
+        "NMIXX",
+        "STAYC",
+        "TREASURE",
+        "DAY6"
+      ]
+    }
+  }
+}
